@@ -151,56 +151,59 @@ For `DB Sociétés`, the first useful fields are:
 
 ## Repository Structure
 
-gmail-notion-trigger/
-  README.md
-  .env.example
-  .gitignore
-  requirements.txt
-
-  docs/
-    00-project-brief.md
-    01-mvp-scope.md
-    02-schema-discovery.md
-    03-decisions.md
-    04-test-plan.md
-    notion-api-discovery.md
-    diagrams/
-      00-current-notion-architecture.md
-
-  scripts/
-    notion/
-      01-load-env.ps1
-      02-test-token.ps1
-      03-find-databases.ps1
-      04-get-shemas.ps1
-      05-get-selsction-options.ps1
-      README.md
-
-  samples/
-    emails/
-      001-new-company.txt
-      002-existing-company.txt
-      003-ambiguous-duplicate.txt
-
-  src/
-    gmail_notion_trigger/
-      __init__.py
-      models.py
-      email_parser.py
-      normalizer.py
-      company_extractor.py
-      duplicate_detector.py
-      dry_run.py
-      workflow.py
-      demo_summary.py
-
-  tests/
-    test_email_parser.py
-    test_normalizer.py
-    test_company_extractor.py
-    test_duplicate_detector.py
-    test_dry_run.py
-
+📦 gmail-notion-trigger
+│
+├── 📄 .env # 🔒 Local secrets (ignored by Git)
+├── 📄 .env.example # ✅ Template for required environment variables
+├── 📄 .gitignore # 🚫 Ignored files and folders
+├── 📄 notion_schema_global_and_mvp_analysis.md # 📊 Schema discovery & MVP analysis
+├── 📄 README.md # 📖 Project overview and instructions
+├── 📄 requirements.txt # 📦 Python dependencies
+│
+├── 📁 docs # 📚 Documentation
+│ ├── 📄 00-project-brief.md # Project vision & context
+│ ├── 📄 01-mvp-scope.md # Scope of the Minimum Viable Product
+│ ├── 📄 02-schema-discovery.md # Notion schema exploration notes
+│ ├── 📄 03-decisions.md # Key architectural decisions
+│ ├── 📄 04-test-plan.md # Test strategy & scenarios
+│ ├── 📄 notion-api-discovery.md # API discovery details
+│ │
+│ └── 📁 diagrams
+│ └── 📄 00-current-notion-architecture.md # Notion DB relationships
+│
+├── 📁 samples # 🧪 Sample data for testing
+│ └── 📁 emails
+│ ├── 📄 001-new-company.txt # New company email sample
+│ ├── 📄 002-existing-company.txt # Existing company email sample
+│ └── 📄 003-ambiguous-duplicate.txt # Ambiguous duplicate sample
+│
+├── 📁 scripts # 🛠️ Utility scripts
+│ └── 📁 notion
+│ ├── 📄 01-load-env.ps1 # Load environment variables
+│ ├── 📄 02-test-token.ps1 # Test Notion API token
+│ ├── 📄 03-find-databases.ps1 # Discover all databases
+│ ├── 📄 04-get-schemas.ps1 # Fetch database schemas
+│ ├── 📄 05-get-select-options.ps1 # Retrieve select field options
+│ └── 📄 README.md # Scripts documentation
+│
+├── 📁 src # 🧠 Core application source code
+│ └── 📁 gmail_notion_trigger
+│ ├── 📄 init.py # Package initializer
+│ ├── 📄 company_extractor.py # Extract company info from email
+│ ├── 📄 demo_summary.py # 🚀 Main demo entry point
+│ ├── 📄 dry_run.py # Dry-run logic & reporting
+│ ├── 📄 duplicate_detector.py # Duplicate detection heuristics
+│ ├── 📄 email_parser.py # Parse raw email content
+│ ├── 📄 models.py # Data models (Pydantic)
+│ ├── 📄 normalizer.py # Normalize extracted data
+│ └── 📄 workflow.py # End-to-end workflow orchestration
+│
+└── 📁 tests # 🧪 Unit and integration tests
+├── 📄 test_company_extractor.py
+├── 📄 test_dry_run.py
+├── 📄 test_duplicate_detector.py
+├── 📄 test_email_parser.py
+└── 📄 test_normalizer.py
 ## Local Demo
 
 Run the workflow in dry-run mode:
