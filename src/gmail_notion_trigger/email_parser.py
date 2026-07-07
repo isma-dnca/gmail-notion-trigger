@@ -5,8 +5,8 @@ from pathlib import Path
 from gmail_notion_trigger.models import ParsedEmail, RawEmail
 
 
-HEADER_PATTERN = re.compile(r"^(From|To|Date|Subject):\s*(.*)$", re.IGNORECASE)
-URL_PATTERN = re.compile(r"https?://[^\s<>)\"']+")
+HEADER_PATTERN = re.compile(r"^(From|De|To|Date|Subject)\s*:\s*(.*)$", re.IGNORECASE)
+URL_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>)\"']+")
 
 
 def parse_raw_email_file(path: str | Path) -> RawEmail:
@@ -25,7 +25,10 @@ def parse_raw_email_file(path: str | Path) -> RawEmail:
 
             match = HEADER_PATTERN.match(line)
             if match:
-                headers[match.group(1).lower()] = match.group(2).strip()
+                key = match.group(1).lower()
+                if key == "de":
+                    key = "from"
+                headers[key] = match.group(2).strip()
                 continue
 
             in_headers = False
@@ -82,5 +85,8 @@ def _domain_from_email(email: str) -> str | None:
 def _extract_links(text: str) -> list[str]:
     links = []
     for match in URL_PATTERN.findall(text):
-        links.append(match.rstrip(".,;:"))
+        cleaned = match.rstrip(".,;:")
+        if cleaned.startswith("www."):
+            cleaned = f"https://{cleaned}"
+        links.append(cleaned)
     return links

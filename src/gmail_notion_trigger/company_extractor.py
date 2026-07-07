@@ -22,11 +22,23 @@ GROWTH_PATTERN = re.compile(
 
 COMPANY_PATTERNS = [
     re.compile(r"(?:Je suis|I am)\s+[^,\n]+,\s+cofondatrice?\s+de\s+(?P<name>[A-Z][A-Za-z0-9 &.-]+)", re.IGNORECASE),
+    re.compile(r"^(?:Update|Re|Fwd):?\s+(?P<name>[A-Z][A-Za-z0-9 &.-]+?)(?::| -| \||$)", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"(?:Levée de fonds|Levee de fonds)\s+(?P<name>[A-Z][A-Za-z0-9 &.-]+)", re.IGNORECASE),
+    re.compile(r"(?:À propos de|A propos de|About)\s+(?P<name>[A-Z][A-Za-z0-9 &.-]+)", re.IGNORECASE),
     re.compile(r"(?:au sujet de|about)\s+(?P<name>[A-Z][A-Za-z0-9 &.-]+)", re.IGNORECASE),
     re.compile(r"(?P<name>[A-Z][A-Za-z0-9 &.-]+)\s+d[ée]veloppe", re.IGNORECASE),
+    re.compile(r"(?P<name>[A-Z][A-Za-z0-9 &.-]+)\s+builds", re.IGNORECASE),
     re.compile(r"(?P<name>[A-Z][A-Za-z0-9 &.-]+)\s+helps", re.IGNORECASE),
 ]
 
+IGNORED_WEBSITE_DOMAINS = {
+    "calendly.com",
+    "linkedin.com",
+    "tiktok.com",
+    "instagram.com",
+    "medium.com",
+    "theharbour.be",
+}
 
 def extract_company_candidate(parsed: ParsedEmail) -> CompanyCandidate:
     website_url = _extract_website(parsed)
@@ -60,16 +72,21 @@ def extract_company_candidate(parsed: ParsedEmail) -> CompanyCandidate:
 
 
 def _extract_website(parsed: ParsedEmail) -> str | None:
-    if parsed.links:
-        return normalize_url(parsed.links[0])
+    for link in parsed.links:
+        normalized = normalize_url(link)
+        domain = domain_from_url(normalized)
+        if domain and domain not in IGNORED_WEBSITE_DOMAINS:
+            return normalized
     return None
-
 
 def _domain_from_sender(parsed: ParsedEmail) -> str | None:
-    if parsed.sender_domain and not is_generic_email_domain(parsed.sender_domain):
+    if (
+        parsed.sender_domain
+        and not is_generic_email_domain(parsed.sender_domain)
+        and parsed.sender_domain not in IGNORED_WEBSITE_DOMAINS
+    ):
         return parsed.sender_domain
     return None
-
 
 def _extract_company_name(parsed: ParsedEmail, domain: str | None) -> ExtractedField:
     text = f"{parsed.subject}\n{parsed.body_text}"
@@ -123,9 +140,18 @@ def _extract_activity(parsed: ParsedEmail, company_name: str | None) -> Extracte
         "saas",
         "plateforme",
         "outils",
+        "building",
+        "engine",
+        "cms",
+        "robotic",
+        "robotics",
+        "recycling",
+        "market position",
     ]
 
     fallback_line: str | None = None
+    best_activity_line: str | None = None
+    best_activity_score = 0
 
     for line in parsed.body_text.splitlines():
         stripped = line.strip()
@@ -134,22 +160,50 @@ def _extract_activity(parsed: ParsedEmail, company_name: str | None) -> Extracte
 
         lower = stripped.lower()
 
+        if stripped[0].islower():
+            continue
+
+        if "www." in lower or "http://" in lower or "https://" in lower:
+            continue
+
+        if lower.startswith(("since ", "given ", "if ", "thank ", "sharing ")):
+            continue
+
+        if lower.startswith(("what ", "why ", "next step", "kind regards")):
+            continue
+
         if company_name.lower() in lower and fallback_line is None:
             fallback_line = stripped
 
         if any(keyword in lower for keyword in activity_keywords):
-            return ExtractedField(
-                value=stripped,
-                confidence="medium",
-                evidence="line containing business activity keyword",
-            )
+            score = 1
 
+            if company_name.lower() in lower:
+                score += 3
+
+            if any(verb in lower for verb in ("builds", "develops", "développe", "developpe", "helps", "automates", "automating", "lance")):
+                score += 3
+
+            if len(stripped) >= 80:
+                score += 1
+
+            if score > best_activity_score:
+                best_activity_score = score
+                best_activity_line = stripped
+
+    if best_activity_line:
+        return ExtractedField(
+            value=best_activity_line,
+            confidence="medium",
+            evidence="best scored activity line",
+        )
+    
     if fallback_line:
         return ExtractedField(
             value=fallback_line,
             confidence="low",
             evidence="fallback line containing company name",
-        )
+    )
 
     return ExtractedField(None, "none", None)
 
