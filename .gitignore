@@ -30,3 +30,7 @@ tmp/
 samples/real-private/
 
 *.pdf
+
+tmp/pdfs/
+
+_local_context/
