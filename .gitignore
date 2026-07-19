@@ -34,3 +34,8 @@ samples/real-private/
 tmp/pdfs/
 
 _local_context/
+# Private AI memory
+.ai/
+
+# Private AI memory
+.ai/
